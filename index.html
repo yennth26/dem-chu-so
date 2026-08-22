@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bé Luyện Đánh Vần Số 1-10</title>
+    <!-- Thêm thư viện pháo hoa canvas-confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        :root {
+            --red: #FF4757;
+            --yellow: #FFA502;
+            --blue: #1E90FF;
+            --green: #2ED573;
+            --white: #FFFFFF;
+            --dark: #2F3542;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #FECA57;
+            background-image: radial-gradient(circle, #FF9F43 10%, transparent 11%);
+            background-size: 20px 20px;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            user-select: none;
+        }
+
+        .game-card {
+            background: var(--white);
+            border: 8px solid var(--blue);
+            border-radius: 25px;
+            padding: 30px;
+            width: 90%;
+            max-width: 500px;
+            text-align: center;
+            box-shadow: 0 15px 0 var(--dark);
+            position: relative;
+        }
+
+        h1 {
+            color: var(--red);
+            font-size: 28px;
+            margin-top: 0;
+            text-shadow: 2px 2px var(--yellow);
+        }
+
+        .number-display {
+            font-size: 80px;
+            font-weight: bold;
+            color: var(--blue);
+            background: #ECCC68;
+            border-radius: 20px;
+            width: 120px;
+            height: 120px;
+            line-height: 120px;
+            margin: 15px auto;
+            border: 4px dashed var(--white);
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.1);
+        }
+
+        /* Vùng thả chữ / ô trống */
+        .target-area {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin: 25px 0;
+            min-height: 60px;
+        }
+
+        .slot {
+            width: 50px;
+            height: 60px;
+            border: 3px dashed var(--blue);
+            border-radius: 12px;
+            background: #F1F2F6;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 32px;
+            font-weight: bold;
+            color: var(--dark);
+        }
+
+        /* Vùng chứa các chữ cái bị xáo trộn */
+        .letters-pool {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 25px;
+            min-height: 65px;
+        }
+
+        .letter-btn {
+            width: 50px;
+            height: 60px;
+            background: var(--red);
+            color: var(--white);
+            border: none;
+            border-radius: 12px;
+            font-size: 32px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #B33939;
+            transition: transform 0.1s, background-color 0.2s;
+        }
+
+        .letter-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 #B33939;
+        }
+
+        .letter-btn.selected {
+            background: #A4B0BE;
+            box-shadow: 0 5px 0 #747D8C;
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        /* Trạng thái thông báo */
+        .status-message {
+            font-size: 22px;
+            font-weight: bold;
+            height: 30px;
+            margin-bottom: 15px;
+        }
+
+        .success { color: var(--green); }
+        .error { color: var(--red); }
+
+        /* Nút chuyển bài */
+        .next-btn {
+            background: var(--green);
+            color: var(--white);
+            border: none;
+            padding: 12px 30px;
+            font-size: 20px;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #218C74;
+            display: none;
+            margin: 0 auto;
+        }
+
+        .next-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #218C74;
+        }
+    </style>
+</head>
+<body>
+
+<div class="game-card">
+    <h1>Ghép Chữ Tiếng Anh 1 - 10</h1>
+    <div class="number-display" id="numDisplay">1</div>
+    
+    <div class="target-area" id="targetArea"></div>
+
+    <div class="letters-pool" id="lettersPool"></div>
+
+    <div class="status-message" id="statusMsg"></div>
+    
+    <button class="next-btn" id="nextBtn" onclick="nextQuestion()">Số tiếp theo ➔</button>
+</div>
+
+<script>
+    const numbersData = [
+        { num: 1, word: "ONE" },
+        { num: 2, word: "TWO" },
+        { num: 3, word: "THREE" },
+        { num: 4, word: "FOUR" },
+        { num: 5, word: "FIVE" },
+        { num: 6, word: "SIX" },
+        { num: 7, word: "SEVEN" },
+        { num: 8, word: "EIGHT" },
+        { num: 9, word: "NINE" },
+        { num: 10, word: "TEN" }
+    ];
+
+    let currentIndex = 0;
+    let currentAnswer = [];
+    let isSpeaking = false;
+
+    // Khởi tạo Synth giọng nói của trình duyệt
+    const synth = window.speechSynthesis;
+
+    function initGame() {
+        const currentData = numbersData[currentIndex];
+        document.getElementById('numDisplay').textContent = currentData.num;
+        document.getElementById('statusMsg').textContent = '';
+        document.getElementById('nextBtn').style.display = 'none';
+        
+        currentAnswer = [];
+        
+        // Tạo các ô trống
+        const targetArea = document.getElementById('targetArea');
+        targetArea.innerHTML = '';
+        for (let i = 0; i < currentData.word.length; i++) {
+            const slot = document.createElement('div');
+            slot.className = 'slot';
+            slot.dataset.index = i;
+            slot.onclick = () => removeLetter(i);
+            targetArea.appendChild(slot);
+        }
+
+        // Xáo trộn chữ cái
+        const shuffledLetters = shuffleArray(currentData.word.split(''));
+        
+        // Tạo các nút chữ cái
+        const lettersPool = document.getElementById('lettersPool');
+        lettersPool.innerHTML = '';
+        shuffledLetters.forEach((char, idx) => {
+            const btn = document.createElement('button');
+            btn.className = 'letter-btn';
+            btn.textContent = char;
+            btn.id = `btn-${idx}`;
+            btn.onclick = () => selectLetter(char, `btn-${idx}`);
+            lettersPool.appendChild(btn);
+        });
+    }
+
+    // Xáo trộn mảng
+    function shuffleArray(array) {
+        let arr = [...array];
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        if (arr.join('') === numbersData[currentIndex].word && arr.length > 1) {
+            return shuffleArray(array);
+        }
+        return arr;
+    }
+
+    // Chọn chữ cái
+    function selectLetter(char, btnId) {
+        const btn = document.getElementById(btnId);
+        if (btn.classList.contains('selected') || isSpeaking) return;
+
+        const targetData = numbersData[currentIndex];
+        if (currentAnswer.length < targetData.word.length) {
+            currentAnswer.push({ char: char, btnId: btnId });
+            btn.classList.add('selected');
+            updateDisplay();
+            
+            speakText(char, 1.2);
+
+            if (currentAnswer.length === targetData.word.length) {
+                checkResult();
+            }
+        }
+    }
+
+    // Bỏ chọn chữ cái
+    function removeLetter(slotIndex) {
+        if (isSpeaking || !currentAnswer[slotIndex]) return;
+        
+        const removed = currentAnswer.splice(slotIndex, 1)[0];
+        document.getElementById(removed.btnId).classList.remove('selected');
+        updateDisplay();
+        document.getElementById('statusMsg').textContent = '';
+    }
+
+    // Cập nhật giao diện ô chữ
+    function updateDisplay() {
+        const slots = document.querySelectorAll('.slot');
+        slots.forEach((slot, idx) => {
+            if (currentAnswer[idx]) {
+                slot.textContent = currentAnswer[idx].char;
+                slot.style.borderColor = '#1E90FF';
+            } else {
+                slot.textContent = '';
+                slot.style.borderColor = '#1E90FF';
+            }
+        });
+    }
+
+    // Kiểm tra kết quả
+    function checkResult() {
+        const userWord = currentAnswer.map(item => item.char).join('');
+        const correctWord = numbersData[currentIndex].word;
+
+        if (userWord === correctWord) {
+            document.getElementById('statusMsg').className = 'status-message success';
+            document.getElementById('statusMsg').textContent = 'Đúng rồi! Giỏi quá! 🎉';
+            isSpeaking = true;
+            
+            spellWordAndRead(correctWord);
+        } else {
+            document.getElementById('statusMsg').className = 'status-message error';
+            document.getElementById('statusMsg').textContent = 'Chưa đúng rồi, bé thử lại nhé! ❌';
+        }
+    }
+
+    // Đọc đánh vần từng chữ cái rồi đọc nguyên từ
+    function spellWordAndRead(word) {
+        let delay = 0;
+        
+        for (let i = 0; i < word.length; i++) {
+            setTimeout(() => {
+                speakText(word[i], 0.9);
+                const slots = document.querySelectorAll('.slot');
+                if(slots[i]) slots[i].style.borderColor = '#2ED573';
+            }, delay);
+            delay += 700;
+        }
+
+        setTimeout(() => {
+            speakText(word, 0.8);
+            
+            // Nếu là số 10 thì kích hoạt màn ăn mừng chiến thắng
+            if (currentIndex === numbersData.length - 1) {
+                setTimeout(() => {
+                    triggerFinalVictory();
+                }, 800);
+            } else {
+                document.getElementById('nextBtn').style.display = 'block';
+                isSpeaking = false;
+            }
+        }, delay + 300);
+    }
+
+    // Hiệu ứng pháo hoa + Hoan hô khi xong số 10
+    function triggerFinalVictory() {
+        document.getElementById('statusMsg').textContent = 'GREAT JOB! 🎆🎉';
+        
+        // Bắn pháo hoa giấy rực rỡ
+        if (typeof confetti === 'function') {
+            confetti({
+                particleCount: 150,
+                spread: 90,
+                origin: { y: 0.6 }
+            });
+        }
+        
+        // Đọc câu khen "Yay! Great job!"
+        speakText("Yay! Great job!", 1);
+        
+        // Đổi nút thành "Chơi lại từ đầu"
+        const nextBtn = document.getElementById('nextBtn');
+        nextBtn.textContent = 'Chơi lại từ đầu 🔄';
+        nextBtn.style.display = 'block';
+        isSpeaking = false;
+    }
+
+    // Giọng nói NỮ CAO
+    function speakText(text, rate = 1) {
+        if ('speechSynthesis' in window) {
+            synth.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'en-US';
+            utterance.rate = rate;
+            utterance.pitch = 1.4;
+
+            const voices = synth.getVoices();
+            const femaleVoice = voices.find(v => 
+                v.lang.includes('en') && 
+                (v.name.includes('Zira') || v.name.includes('Samantha') || v.name.includes('Google US English') || v.name.includes('Jenny') || v.name.includes('Female'))
+            );
+            
+            if (femaleVoice) {
+                utterance.voice = femaleVoice;
+            }
+
+            synth.speak(utterance);
+        }
+    }
+
+    // Chuyển bài
+    function nextQuestion() {
+        if (currentIndex === numbersData.length - 1) {
+            document.getElementById('nextBtn').textContent = 'Số tiếp theo ➔';
+        }
+        currentIndex = (currentIndex + 1) % numbersData.length;
+        initGame();
+    }
+
+    window.onload = initGame;
+</script>
+
+</body>
+</html>
