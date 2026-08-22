@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Bé Luyện Đánh Vần Số 1-10</title>
-    <!-- Thêm thư viện pháo hoa canvas-confetti -->
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
     <style>
         :root {
@@ -83,6 +82,7 @@
             font-size: 32px;
             font-weight: bold;
             color: var(--dark);
+            transition: border-color 0.2s;
         }
 
         /* Vùng chứa các chữ cái bị xáo trộn */
@@ -186,7 +186,6 @@
     let currentAnswer = [];
     let isSpeaking = false;
 
-    // Khởi tạo Synth giọng nói của trình duyệt
     const synth = window.speechSynthesis;
 
     function initGame() {
@@ -197,7 +196,6 @@
         
         currentAnswer = [];
         
-        // Tạo các ô trống
         const targetArea = document.getElementById('targetArea');
         targetArea.innerHTML = '';
         for (let i = 0; i < currentData.word.length; i++) {
@@ -208,10 +206,8 @@
             targetArea.appendChild(slot);
         }
 
-        // Xáo trộn chữ cái
         const shuffledLetters = shuffleArray(currentData.word.split(''));
         
-        // Tạo các nút chữ cái
         const lettersPool = document.getElementById('lettersPool');
         lettersPool.innerHTML = '';
         shuffledLetters.forEach((char, idx) => {
@@ -224,7 +220,6 @@
         });
     }
 
-    // Xáo trộn mảng
     function shuffleArray(array) {
         let arr = [...array];
         for (let i = arr.length - 1; i > 0; i--) {
@@ -237,7 +232,6 @@
         return arr;
     }
 
-    // Chọn chữ cái
     function selectLetter(char, btnId) {
         const btn = document.getElementById(btnId);
         if (btn.classList.contains('selected') || isSpeaking) return;
@@ -248,6 +242,7 @@
             btn.classList.add('selected');
             updateDisplay();
             
+            // Đọc âm của chữ cái vừa bấm
             speakText(char, 1.2);
 
             if (currentAnswer.length === targetData.word.length) {
@@ -256,7 +251,6 @@
         }
     }
 
-    // Bỏ chọn chữ cái
     function removeLetter(slotIndex) {
         if (isSpeaking || !currentAnswer[slotIndex]) return;
         
@@ -266,7 +260,6 @@
         document.getElementById('statusMsg').textContent = '';
     }
 
-    // Cập nhật giao diện ô chữ
     function updateDisplay() {
         const slots = document.querySelectorAll('.slot');
         slots.forEach((slot, idx) => {
@@ -280,7 +273,6 @@
         });
     }
 
-    // Kiểm tra kết quả
     function checkResult() {
         const userWord = currentAnswer.map(item => item.char).join('');
         const correctWord = numbersData[currentIndex].word;
@@ -290,14 +282,16 @@
             document.getElementById('statusMsg').textContent = 'Đúng rồi! Giỏi quá! 🎉';
             isSpeaking = true;
             
-            spellWordAndRead(correctWord);
+            // Chờ 350ms để âm thanh của chữ cái cuối cùng đọc xong hẳn rồi mới bắt đầu đánh vần
+            setTimeout(() => {
+                spellWordAndRead(correctWord);
+            }, 350);
         } else {
             document.getElementById('statusMsg').className = 'status-message error';
             document.getElementById('statusMsg').textContent = 'Chưa đúng rồi, bé thử lại nhé! ❌';
         }
     }
 
-    // Đọc đánh vần từng chữ cái rồi đọc nguyên từ
     function spellWordAndRead(word) {
         let delay = 0;
         
@@ -307,13 +301,12 @@
                 const slots = document.querySelectorAll('.slot');
                 if(slots[i]) slots[i].style.borderColor = '#2ED573';
             }, delay);
-            delay += 700;
+            delay += 750;
         }
 
         setTimeout(() => {
             speakText(word, 0.8);
             
-            // Nếu là số 10 thì kích hoạt màn ăn mừng chiến thắng
             if (currentIndex === numbersData.length - 1) {
                 setTimeout(() => {
                     triggerFinalVictory();
@@ -322,14 +315,12 @@
                 document.getElementById('nextBtn').style.display = 'block';
                 isSpeaking = false;
             }
-        }, delay + 300);
+        }, delay + 400);
     }
 
-    // Hiệu ứng pháo hoa + Hoan hô khi xong số 10
     function triggerFinalVictory() {
         document.getElementById('statusMsg').textContent = 'GREAT JOB! 🎆🎉';
         
-        // Bắn pháo hoa giấy rực rỡ
         if (typeof confetti === 'function') {
             confetti({
                 particleCount: 150,
@@ -338,20 +329,17 @@
             });
         }
         
-        // Đọc câu khen "Yay! Great job!"
         speakText("Yay! Great job!", 1);
         
-        // Đổi nút thành "Chơi lại từ đầu"
         const nextBtn = document.getElementById('nextBtn');
         nextBtn.textContent = 'Chơi lại từ đầu 🔄';
         nextBtn.style.display = 'block';
         isSpeaking = false;
     }
 
-    // Giọng nói NỮ CAO
     function speakText(text, rate = 1) {
         if ('speechSynthesis' in window) {
-            synth.cancel();
+            synth.cancel(); // Ngắt câu cũ để tránh xung đột
             const utterance = new SpeechSynthesisUtterance(text);
             utterance.lang = 'en-US';
             utterance.rate = rate;
@@ -371,7 +359,6 @@
         }
     }
 
-    // Chuyển bài
     function nextQuestion() {
         if (currentIndex === numbersData.length - 1) {
             document.getElementById('nextBtn').textContent = 'Số tiếp theo ➔';
