@@ -82,7 +82,7 @@
             font-size: 32px;
             font-weight: bold;
             color: var(--dark);
-            transition: border-color 0.2s;
+            transition: all 0.2s;
         }
 
         /* Vùng chứa các chữ cái bị xáo trộn */
@@ -189,6 +189,7 @@
     const synth = window.speechSynthesis;
 
     function initGame() {
+        synth.cancel(); // Reset âm thanh khi sang bài mới
         const currentData = numbersData[currentIndex];
         document.getElementById('numDisplay').textContent = currentData.num;
         document.getElementById('statusMsg').textContent = '';
@@ -242,8 +243,8 @@
             btn.classList.add('selected');
             updateDisplay();
             
-            // Đọc âm của chữ cái vừa bấm
-            speakText(char, 1.2);
+            // Đọc chữ cái khi nhấn
+            speakText(char, 1.2, true);
 
             if (currentAnswer.length === targetData.word.length) {
                 checkResult();
@@ -282,40 +283,54 @@
             document.getElementById('statusMsg').textContent = 'Đúng rồi! Giỏi quá! 🎉';
             isSpeaking = true;
             
-            // Chờ 350ms để âm thanh của chữ cái cuối cùng đọc xong hẳn rồi mới bắt đầu đánh vần
+            // Cho nghỉ 400ms ngắt âm nút bấm cuối rồi mới chạy quy trình đánh vần
             setTimeout(() => {
                 spellWordAndRead(correctWord);
-            }, 350);
+            }, 400);
         } else {
             document.getElementById('statusMsg').className = 'status-message error';
             document.getElementById('statusMsg').textContent = 'Chưa đúng rồi, bé thử lại nhé! ❌';
         }
     }
 
+    // Đánh vần tuần tự từng chữ cái chuẩn đét
     function spellWordAndRead(word) {
-        let delay = 0;
+        synth.cancel(); // Xóa sạch các âm thanh thừa
+        const slots = document.querySelectorAll('.slot');
         
+        let chain = Promise.resolve();
+
+        // Đọc tuần tự từng chữ cái
         for (let i = 0; i < word.length; i++) {
-            setTimeout(() => {
-                speakText(word[i], 0.9);
-                const slots = document.querySelectorAll('.slot');
-                if(slots[i]) slots[i].style.borderColor = '#2ED573';
-            }, delay);
-            delay += 750;
+            chain = chain.then(() => {
+                return new Promise((resolve) => {
+                    // Highlight ô chữ tương ứng
+                    slots.forEach((s, idx) => s.style.borderColor = idx === i ? '#2ED573' : '#1E90FF');
+                    
+                    speakText(word[i], 0.9, false, () => {
+                        setTimeout(resolve, 150); // Khoảng nghỉ nhỏ giữa các chữ
+                    });
+                });
+            });
         }
 
-        setTimeout(() => {
-            speakText(word, 0.8);
-            
+        // Đọc nguyên từ sau khi đánh vần xong
+        chain.then(() => {
+            return new Promise((resolve) => {
+                slots.forEach(s => s.style.borderColor = '#2ED573');
+                speakText(word, 0.8, false, () => {
+                    setTimeout(resolve, 300);
+                });
+            });
+        }).then(() => {
+            // Kết thúc
             if (currentIndex === numbersData.length - 1) {
-                setTimeout(() => {
-                    triggerFinalVictory();
-                }, 800);
+                triggerFinalVictory();
             } else {
                 document.getElementById('nextBtn').style.display = 'block';
                 isSpeaking = false;
             }
-        }, delay + 400);
+        });
     }
 
     function triggerFinalVictory() {
@@ -329,17 +344,19 @@
             });
         }
         
-        speakText("Yay! Great job!", 1);
-        
-        const nextBtn = document.getElementById('nextBtn');
-        nextBtn.textContent = 'Chơi lại từ đầu 🔄';
-        nextBtn.style.display = 'block';
-        isSpeaking = false;
+        speakText("Yay! Great job!", 1, false, () => {
+            const nextBtn = document.getElementById('nextBtn');
+            nextBtn.textContent = 'Chơi lại từ đầu 🔄';
+            nextBtn.style.display = 'block';
+            isSpeaking = false;
+        });
     }
 
-    function speakText(text, rate = 1) {
+    // Hàm đọc âm thanh hỗ trợ Callback khi phát xong
+    function speakText(text, rate = 1, cancelPrevious = false, onEndCallback = null) {
         if ('speechSynthesis' in window) {
-            synth.cancel(); // Ngắt câu cũ để tránh xung đột
+            if (cancelPrevious) synth.cancel();
+            
             const utterance = new SpeechSynthesisUtterance(text);
             utterance.lang = 'en-US';
             utterance.rate = rate;
@@ -355,7 +372,13 @@
                 utterance.voice = femaleVoice;
             }
 
+            if (onEndCallback) {
+                utterance.onend = onEndCallback;
+            }
+
             synth.speak(utterance);
+        } else if (onEndCallback) {
+            onEndCallback();
         }
     }
 
