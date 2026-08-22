@@ -3,89 +3,187 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bé Luyện Đánh Vần Số 1-10</title>
+    <title>Bé Luyện Đánh Vần Vũ Trụ 1-10</title>
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
     <style>
         :root {
-            --red: #FF4757;
-            --yellow: #FFA502;
-            --blue: #1E90FF;
-            --green: #2ED573;
-            --white: #FFFFFF;
-            --dark: #2F3542;
+            --bg-space: #0d1117;
+            --card-bg: rgba(255, 255, 255, 0.95);
+            --primary-purple: #6c5ce7;
+            --accent-pink: #fd79a8;
+            --accent-yellow: #fdcb6e;
+            --accent-green: #00b894;
+            --accent-blue: #0984e3;
+            --text-dark: #2d3436;
+            --font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
         }
 
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: #FECA57;
-            background-image: radial-gradient(circle, #FF9F43 10%, transparent 11%);
-            background-size: 20px 20px;
+            font-family: var(--font-family);
+            background: linear-gradient(to right, #24243e, #302b63, #0f0c29);
             margin: 0;
             display: flex;
             justify-content: center;
             align-items: center;
             min-height: 100vh;
-            user-select: none;
+            overflow-x: hidden;
+            color: var(--text-dark);
         }
 
-        .game-card {
-            background: var(--white);
-            border: 8px solid var(--blue);
-            border-radius: 25px;
-            padding: 30px;
-            width: 90%;
-            max-width: 500px;
-            text-align: center;
-            box-shadow: 0 15px 0 var(--dark);
+        /* Sao nhấp nháy nền */
+        .stars-bg {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            background: radial-gradient(2px 2px at 20px 30px, #fff, rgba(0,0,0,0)),
+                        radial-gradient(2px 2px at 40px 70px, #ffd700, rgba(0,0,0,0)),
+                        radial-gradient(3px 3px at 80px 120px, #fff, rgba(0,0,0,0));
+            background-repeat: repeat;
+            background-size: 200px 200px;
+            opacity: 0.5;
+        }
+
+        .main-layout {
+            display: flex;
+            gap: 30px;
+            width: 95%;
+            max-width: 900px;
+            align-items: flex-end;
+            justify-content: center;
+            z-index: 2;
+        }
+
+        /* Tên lửa Vector SVG Stage */
+        .rocket-container {
+            width: 160px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
             position: relative;
         }
 
+        .rocket-svg-wrapper {
+            width: 100%;
+            height: auto;
+            filter: drop-shadow(0 10px 15px rgba(0,0,0,0.5));
+            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        /* Các tầng tên lửa mặc định */
+        .stage-segment {
+            fill: #34495e;
+            opacity: 0.3;
+            transition: all 0.5s ease;
+        }
+
+        /* Màu tầng theo yêu cầu: 1-3 Xanh lá, 4-7 Xanh biển, 8-10 Vàng */
+        .stage-segment.active-green {
+            opacity: 1;
+            fill: url(#gradGreen);
+        }
+
+        .stage-segment.active-blue {
+            opacity: 1;
+            fill: url(#gradBlue);
+        }
+
+        .stage-segment.active-yellow {
+            opacity: 1;
+            fill: url(#gradYellow);
+        }
+
+        /* Đỉnh tên lửa */
+        .rocket-head {
+            fill: #7f8c8d;
+            opacity: 0.3;
+            transition: all 0.5s ease;
+        }
+
+        .rocket-head.active {
+            opacity: 1;
+            fill: #ff4757;
+            filter: drop-shadow(0 0 10px #ffa502);
+        }
+
+        /* Đuôi lửa - sửa lỗi hướng bằng transform-box */
+        .rocket-flame {
+            display: none;
+            transform-box: fill-box;
+            transform-origin: top center;
+            animation: flameBurn 0.15s infinite alternate;
+        }
+
+        @keyframes flameBurn {
+            0% { transform: scaleY(0.85) scaleX(0.95); }
+            100% { transform: scaleY(1.25) scaleX(1.05); }
+        }
+
+        /* Khung Game chính */
+        .game-card {
+            background: var(--card-bg);
+            border: 6px solid var(--primary-purple);
+            border-radius: 30px;
+            padding: 30px;
+            width: 100%;
+            max-width: 460px;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+            backdrop-filter: blur(10px);
+        }
+
         h1 {
-            color: var(--red);
-            font-size: 28px;
-            margin-top: 0;
-            text-shadow: 2px 2px var(--yellow);
+            font-family: var(--font-family);
+            font-weight: 800;
+            color: var(--primary-purple);
+            font-size: 26px;
+            margin: 0 0 15px 0;
+            text-shadow: 1px 1px 0px var(--accent-yellow);
         }
 
-        .number-display {
-            font-size: 80px;
-            font-weight: bold;
-            color: var(--blue);
-            background: #ECCC68;
-            border-radius: 20px;
-            width: 120px;
-            height: 120px;
-            line-height: 120px;
-            margin: 15px auto;
-            border: 4px dashed var(--white);
-            box-shadow: inset 0 0 10px rgba(0,0,0,0.1);
+        .number-badge {
+            font-family: var(--font-family);
+            font-weight: 900;
+            font-size: 75px;
+            color: #ff4757;
+            background: #ffeaa7;
+            border-radius: 25px;
+            width: 110px;
+            height: 110px;
+            line-height: 110px;
+            margin: 0 auto 20px auto;
+            box-shadow: inset 0 -6px 0 rgba(0,0,0,0.1), 0 8px 15px rgba(255, 165, 2, 0.3);
         }
 
-        /* Vùng thả chữ / ô trống */
         .target-area {
             display: flex;
             justify-content: center;
             gap: 10px;
-            margin: 25px 0;
+            margin-bottom: 25px;
             min-height: 60px;
         }
 
         .slot {
             width: 50px;
             height: 60px;
-            border: 3px dashed var(--blue);
-            border-radius: 12px;
-            background: #F1F2F6;
+            border: 3px dashed var(--primary-purple);
+            border-radius: 15px;
+            background: #f8f9fa;
             display: flex;
             justify-content: center;
             align-items: center;
+            font-family: var(--font-family);
+            font-weight: 800;
             font-size: 32px;
-            font-weight: bold;
-            color: var(--dark);
-            transition: all 0.2s;
+            color: var(--primary-purple);
+            box-shadow: inset 0 3px 6px rgba(0,0,0,0.05);
+            transition: all 0.2s ease;
         }
 
-        /* Vùng chứa các chữ cái bị xáo trộn */
         .letters-pool {
             display: flex;
             justify-content: center;
@@ -98,74 +196,147 @@
         .letter-btn {
             width: 50px;
             height: 60px;
-            background: var(--red);
-            color: var(--white);
+            background: var(--accent-pink);
+            color: white;
             border: none;
-            border-radius: 12px;
-            font-size: 32px;
-            font-weight: bold;
+            border-radius: 15px;
+            font-family: var(--font-family);
+            font-weight: 800;
+            font-size: 30px;
             cursor: pointer;
-            box-shadow: 0 5px 0 #B33939;
-            transition: transform 0.1s, background-color 0.2s;
+            box-shadow: 0 6px 0 #d63031;
+            transition: all 0.1s ease;
         }
 
         .letter-btn:active {
             transform: translateY(4px);
-            box-shadow: 0 1px 0 #B33939;
+            box-shadow: 0 2px 0 #d63031;
         }
 
         .letter-btn.selected {
-            background: #A4B0BE;
-            box-shadow: 0 5px 0 #747D8C;
-            opacity: 0.4;
+            background: #b2bec3;
+            box-shadow: 0 6px 0 #636e72;
+            opacity: 0.3;
             cursor: not-allowed;
         }
 
-        /* Trạng thái thông báo */
         .status-message {
+            font-family: var(--font-family);
+            font-weight: 700;
             font-size: 22px;
-            font-weight: bold;
-            height: 30px;
+            height: 35px;
             margin-bottom: 15px;
         }
 
-        .success { color: var(--green); }
-        .error { color: var(--red); }
+        .success { color: var(--accent-green); }
+        .error { color: #ff4757; }
 
-        /* Nút chuyển bài */
         .next-btn {
-            background: var(--green);
-            color: var(--white);
+            background: var(--accent-green);
+            color: white;
             border: none;
-            padding: 12px 30px;
+            padding: 14px 35px;
+            font-family: var(--font-family);
+            font-weight: 800;
             font-size: 20px;
-            font-weight: bold;
             border-radius: 50px;
             cursor: pointer;
-            box-shadow: 0 5px 0 #218C74;
+            box-shadow: 0 6px 0 #00875a;
             display: none;
             margin: 0 auto;
+            transition: all 0.1s ease;
         }
 
         .next-btn:active {
             transform: translateY(3px);
-            box-shadow: 0 2px 0 #218C74;
+            box-shadow: 0 3px 0 #00875a;
+        }
+
+        /* Hiệu ứng Phóng Tên Lửa Bay Lên */
+        .launch-animation {
+            animation: rocketLaunch 2.5s cubic-bezier(0.42, 0, 0.58, 1) forwards !important;
+        }
+
+        @keyframes rocketLaunch {
+            0% { transform: translateY(0); }
+            30% { transform: translateY(20px); }
+            100% { transform: translateY(-120vh); }
         }
     </style>
 </head>
 <body>
 
-<div class="game-card">
-    <h1>Ghép Chữ Tiếng Anh 1 - 10</h1>
-    <div class="number-display" id="numDisplay">1</div>
-    
-    <div class="target-area" id="targetArea"></div>
+<div class="stars-bg"></div>
 
-    <div class="letters-pool" id="lettersPool"></div>
+<div class="main-layout">
+    <!-- Tên lửa Vector SVG Hoạt hình -->
+    <div class="rocket-container">
+        <svg class="rocket-svg-wrapper" id="rocketSvg" viewBox="0 0 160 380">
+            <defs>
+                <!-- Dải màu Tầng 1 - 3 (Xanh Lá) -->
+                <linearGradient id="gradGreen" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#00b894" />
+                    <stop offset="50%" stop-color="#55efc4" />
+                    <stop offset="100%" stop-color="#00b894" />
+                </linearGradient>
 
-    <div class="status-message" id="statusMsg"></div>
-    
-    <button class="next-btn" id="nextBtn" onclick="nextQuestion()">Số tiếp theo ➔</button>
+                <!-- Dải màu Tầng 4 - 7 (Xanh Biển) -->
+                <linearGradient id="gradBlue" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#0984e3" />
+                    <stop offset="50%" stop-color="#74b9ff" />
+                    <stop offset="100%" stop-color="#0984e3" />
+                </linearGradient>
+
+                <!-- Dải màu Tầng 8 - 10 (Vàng) -->
+                <linearGradient id="gradYellow" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#fdcb6e" />
+                    <stop offset="50%" stop-color="#ffeaa7" />
+                    <stop offset="100%" stop-color="#fdcb6e" />
+                </linearGradient>
+            </defs>
+
+            <!-- Đuôi lửa vector (Chỉ xuống dưới) -->
+            <g class="rocket-flame" id="rocketFlame">
+                <path d="M 50 325 Q 80 385 110 325 Q 80 355 50 325 Z" fill="#ff7675" />
+                <path d="M 62 325 Q 80 370 98 325 Q 80 345 62 325 Z" fill="#ffeaa7" />
+            </g>
+
+            <!-- Cánh tên lửa -->
+            <path d="M 20 280 L 40 250 L 40 320 L 10 330 Z" fill="#d63031" />
+            <path d="M 140 280 L 120 250 L 120 320 L 150 330 Z" fill="#d63031" />
+
+            <!-- 10 Tầng Tên lửa ráp dần từ dưới lên -->
+            <rect class="stage-segment" id="seg-1" x="40" y="300" width="80" height="22" rx="4" />
+            <rect class="stage-segment" id="seg-2" x="40" y="275" width="80" height="22" rx="4" />
+            <rect class="stage-segment" id="seg-3" x="40" y="250" width="80" height="22" rx="4" />
+            <rect class="stage-segment" id="seg-4" x="40" y="225" width="80" height="22" rx="4" />
+            <rect class="stage-segment" id="seg-5" x="40" y="200" width="80" height="22" rx="4" />
+            <rect class="stage-segment" id="seg-6" x="40" y="175" width="80" height="22" rx="4" />
+            <rect class="stage-segment" id="seg-7" x="40" y="150" width="80" height="22" rx="4" />
+            <rect class="stage-segment" id="seg-8" x="40" y="125" width="80" height="22" rx="4" />
+            <rect class="stage-segment" id="seg-9" x="40" y="100" width="80" height="22" rx="4" />
+            <rect class="stage-segment" id="seg-10" x="40" y="75" width="80" height="22" rx="4" />
+
+            <!-- Cửa sổ tên lửa -->
+            <circle cx="80" cy="187" r="14" fill="#0984e3" stroke="#ffffff" stroke-width="3" />
+            <circle cx="80" cy="187" r="10" fill="#74b9ff" />
+
+            <!-- Đỉnh tên lửa -->
+            <path class="rocket-head" id="rocketHead" d="M 40 75 Q 80 15 120 75 Z" />
+        </svg>
+    </div>
+
+    <!-- Khung Chơi Game -->
+    <div class="game-card">
+        <h1>🚀 XÂY TÊN LỬA VŨ TRỤ 🚀</h1>
+        <div class="number-badge" id="numDisplay">1</div>
+        
+        <div class="target-area" id="targetArea"></div>
+        <div class="letters-pool" id="lettersPool"></div>
+        <div class="status-message" id="statusMsg"></div>
+        
+        <button class="next-btn" id="nextBtn" onclick="nextQuestion()">Tầng tiếp theo ➔</button>
+    </div>
 </div>
 
 <script>
@@ -185,11 +356,10 @@
     let currentIndex = 0;
     let currentAnswer = [];
     let isSpeaking = false;
-
     const synth = window.speechSynthesis;
 
     function initGame() {
-        synth.cancel(); // Reset âm thanh khi sang bài mới
+        synth.cancel();
         const currentData = numbersData[currentIndex];
         document.getElementById('numDisplay').textContent = currentData.num;
         document.getElementById('statusMsg').textContent = '';
@@ -202,13 +372,11 @@
         for (let i = 0; i < currentData.word.length; i++) {
             const slot = document.createElement('div');
             slot.className = 'slot';
-            slot.dataset.index = i;
             slot.onclick = () => removeLetter(i);
             targetArea.appendChild(slot);
         }
 
         const shuffledLetters = shuffleArray(currentData.word.split(''));
-        
         const lettersPool = document.getElementById('lettersPool');
         lettersPool.innerHTML = '';
         shuffledLetters.forEach((char, idx) => {
@@ -227,10 +395,7 @@
             const j = Math.floor(Math.random() * (i + 1));
             [arr[i], arr[j]] = [arr[j], arr[i]];
         }
-        if (arr.join('') === numbersData[currentIndex].word && arr.length > 1) {
-            return shuffleArray(array);
-        }
-        return arr;
+        return (arr.join('') === numbersData[currentIndex].word && arr.length > 1) ? shuffleArray(array) : arr;
     }
 
     function selectLetter(char, btnId) {
@@ -243,7 +408,6 @@
             btn.classList.add('selected');
             updateDisplay();
             
-            // Đọc chữ cái khi nhấn
             speakText(char, 1.2, true);
 
             if (currentAnswer.length === targetData.word.length) {
@@ -254,23 +418,15 @@
 
     function removeLetter(slotIndex) {
         if (isSpeaking || !currentAnswer[slotIndex]) return;
-        
         const removed = currentAnswer.splice(slotIndex, 1)[0];
         document.getElementById(removed.btnId).classList.remove('selected');
         updateDisplay();
-        document.getElementById('statusMsg').textContent = '';
     }
 
     function updateDisplay() {
         const slots = document.querySelectorAll('.slot');
         slots.forEach((slot, idx) => {
-            if (currentAnswer[idx]) {
-                slot.textContent = currentAnswer[idx].char;
-                slot.style.borderColor = '#1E90FF';
-            } else {
-                slot.textContent = '';
-                slot.style.borderColor = '#1E90FF';
-            }
+            slot.textContent = currentAnswer[idx] ? currentAnswer[idx].char : '';
         });
     }
 
@@ -280,50 +436,47 @@
 
         if (userWord === correctWord) {
             document.getElementById('statusMsg').className = 'status-message success';
-            document.getElementById('statusMsg').textContent = 'Đúng rồi! Giỏi quá! 🎉';
+            document.getElementById('statusMsg').textContent = 'Đúng rồi! Xây 1 tầng 🚀';
             isSpeaking = true;
-            
-            // Cho nghỉ 400ms ngắt âm nút bấm cuối rồi mới chạy quy trình đánh vần
+
+            // Kích hoạt tầng tên lửa theo dải màu (1-3 Xanh lá, 4-7 Xanh biển, 8-10 Vàng)
+            const level = currentIndex + 1;
+            const seg = document.getElementById(`seg-${level}`);
+            if (seg) {
+                if (level <= 3) seg.classList.add('active-green');
+                else if (level <= 7) seg.classList.add('active-blue');
+                else seg.classList.add('active-yellow');
+            }
+
             setTimeout(() => {
                 spellWordAndRead(correctWord);
             }, 400);
         } else {
             document.getElementById('statusMsg').className = 'status-message error';
-            document.getElementById('statusMsg').textContent = 'Chưa đúng rồi, bé thử lại nhé! ❌';
+            document.getElementById('statusMsg').textContent = 'Chưa đúng rồi, thử lại nhé! ❌';
         }
     }
 
-    // Đánh vần tuần tự từng chữ cái chuẩn đét
     function spellWordAndRead(word) {
-        synth.cancel(); // Xóa sạch các âm thanh thừa
+        synth.cancel();
         const slots = document.querySelectorAll('.slot');
-        
         let chain = Promise.resolve();
 
-        // Đọc tuần tự từng chữ cái
         for (let i = 0; i < word.length; i++) {
             chain = chain.then(() => {
                 return new Promise((resolve) => {
-                    // Highlight ô chữ tương ứng
-                    slots.forEach((s, idx) => s.style.borderColor = idx === i ? '#2ED573' : '#1E90FF');
-                    
-                    speakText(word[i], 0.9, false, () => {
-                        setTimeout(resolve, 150); // Khoảng nghỉ nhỏ giữa các chữ
-                    });
+                    slots.forEach((s, idx) => s.style.borderColor = idx === i ? '#00b894' : '#6c5ce7');
+                    speakText(word[i], 0.9, false, () => setTimeout(resolve, 150));
                 });
             });
         }
 
-        // Đọc nguyên từ sau khi đánh vần xong
         chain.then(() => {
             return new Promise((resolve) => {
-                slots.forEach(s => s.style.borderColor = '#2ED573');
-                speakText(word, 0.8, false, () => {
-                    setTimeout(resolve, 300);
-                });
+                slots.forEach(s => s.style.borderColor = '#00b894');
+                speakText(word, 0.8, false, () => setTimeout(resolve, 300));
             });
         }).then(() => {
-            // Kết thúc
             if (currentIndex === numbersData.length - 1) {
                 triggerFinalVictory();
             } else {
@@ -334,48 +487,39 @@
     }
 
     function triggerFinalVictory() {
-        document.getElementById('statusMsg').textContent = 'GREAT JOB! 🎆🎉';
-        
+        document.getElementById('rocketHead').classList.add('active');
+        document.getElementById('rocketFlame').style.display = 'block';
+        document.getElementById('statusMsg').textContent = 'TÊN LỬA PHÓNG CỰC ĐỈNH! 🌌✨';
+
         if (typeof confetti === 'function') {
-            confetti({
-                particleCount: 150,
-                spread: 90,
-                origin: { y: 0.6 }
-            });
+            confetti({ particleCount: 200, spread: 100, origin: { y: 0.6 } });
         }
-        
-        speakText("Yay! Great job!", 1, false, () => {
-            const nextBtn = document.getElementById('nextBtn');
-            nextBtn.textContent = 'Chơi lại từ đầu 🔄';
-            nextBtn.style.display = 'block';
-            isSpeaking = false;
+
+        speakText("3... 2... 1... Blast off!", 1, false, () => {
+            document.getElementById('rocketSvg').classList.add('launch-animation');
+
+            setTimeout(() => {
+                const nextBtn = document.getElementById('nextBtn');
+                nextBtn.textContent = 'Chơi lại từ đầu 🔄';
+                nextBtn.style.display = 'block';
+                isSpeaking = false;
+            }, 2000);
         });
     }
 
-    // Hàm đọc âm thanh hỗ trợ Callback khi phát xong
     function speakText(text, rate = 1, cancelPrevious = false, onEndCallback = null) {
         if ('speechSynthesis' in window) {
             if (cancelPrevious) synth.cancel();
-            
             const utterance = new SpeechSynthesisUtterance(text);
             utterance.lang = 'en-US';
             utterance.rate = rate;
             utterance.pitch = 1.4;
 
             const voices = synth.getVoices();
-            const femaleVoice = voices.find(v => 
-                v.lang.includes('en') && 
-                (v.name.includes('Zira') || v.name.includes('Samantha') || v.name.includes('Google US English') || v.name.includes('Jenny') || v.name.includes('Female'))
-            );
-            
-            if (femaleVoice) {
-                utterance.voice = femaleVoice;
-            }
+            const femaleVoice = voices.find(v => v.lang.includes('en') && (v.name.includes('Samantha') || v.name.includes('Zira') || v.name.includes('Google') || v.name.includes('Jenny')));
+            if (femaleVoice) utterance.voice = femaleVoice;
 
-            if (onEndCallback) {
-                utterance.onend = onEndCallback;
-            }
-
+            if (onEndCallback) utterance.onend = onEndCallback;
             synth.speak(utterance);
         } else if (onEndCallback) {
             onEndCallback();
@@ -384,7 +528,14 @@
 
     function nextQuestion() {
         if (currentIndex === numbersData.length - 1) {
-            document.getElementById('nextBtn').textContent = 'Số tiếp theo ➔';
+            // Reset toàn bộ màu các tầng & tên lửa
+            document.querySelectorAll('.stage-segment').forEach(s => {
+                s.className = 'stage-segment';
+            });
+            document.getElementById('rocketHead').classList.remove('active');
+            document.getElementById('rocketFlame').style.display = 'none';
+            document.getElementById('rocketSvg').classList.remove('launch-animation');
+            document.getElementById('nextBtn').textContent = 'Tầng tiếp theo ➔';
         }
         currentIndex = (currentIndex + 1) % numbersData.length;
         initGame();
